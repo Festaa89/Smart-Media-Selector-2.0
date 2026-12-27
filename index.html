@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<title>Smart Media Selector</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1422;--panel:#171f31;--panel2:#202b40;--text:#f4f6fb;--muted:#aeb8cc;--line:#34415a;--accent:#8ab4ff;--green:#a5e6bf;--red:#ffb4ad;--yellow:#ffe09a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 18px 18px;background:linear-gradient(140deg,#1d2b48,#111827);border-bottom:1px solid var(--line)}
+h1{font-size:27px;line-height:1.15;margin:0 0 8px}h2{font-size:19px;margin:0 0 10px}p{margin:7px 0;color:var(--muted)}main{max-width:980px;margin:auto;padding:16px;display:grid;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}button,.filebtn{border:1px solid var(--line);border-radius:11px;padding:11px 14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}button.primary,.filebtn.primary{background:var(--accent);color:#101827;border-color:transparent}button:disabled{opacity:.45;cursor:not-allowed}input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.notice{font-size:13px;border-left:3px solid var(--yellow);padding:9px 11px;background:#282719;border-radius:6px;color:#f6e8b8;margin-top:12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:var(--panel2);padding:7px 10px;border-radius:9px;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:12px}.item{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#111827}.preview{height:150px;background:#080c14;display:flex;align-items:center;justify-content:center;overflow:hidden}.preview img,.preview video{width:100%;height:100%;object-fit:contain}.fileicon{font-size:34px}.meta{padding:9px}.filename{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.tag{display:inline-block;font-size:11px;padding:3px 6px;border-radius:6px;margin:5px 0;background:#34415a}.tag.keep{color:var(--green)}.tag.remove{color:var(--red)}.tag.check{color:var(--yellow)}.item select{width:100%;margin-top:5px;padding:7px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
+.empty{border:1px dashed var(--line);padding:22px;text-align:center;border-radius:12px;color:var(--muted);margin-top:12px}.small{font-size:12px;color:var(--muted)}footer{max-width:980px;margin:0 auto;padding:0 16px 28px;color:var(--muted);font-size:12px}
+@media(min-width:700px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Media Selector</h1>
+  <p>Seleziona, rivedi e organizza foto e video direttamente in questa pagina.</p>
+  <div class="stats"><span class="stat" id="count">0 file selezionati</span><span class="stat">Elaborazione locale della pagina</span></div>
+</header>
+<main>
+<section class="panel">
+  <h2>1. Aggiungi i contenuti</h2>
+  <p>Scegli foto e video da Foto o File sul tuo iPad. Per la prima prova usa pochi file.</p>
+  <div class="actions">
+    <label class="filebtn primary" for="mediaFiles">＋ Scegli foto e video</label>
+    <input id="mediaFiles" type="file" accept="image/*,video/*" multiple>
+    <button id="clearBtn">Svuota selezione</button>
+  </div>
+  <div class="notice">Prototipo iniziale: per ora le categorie sono assegnate manualmente. Il riconoscimento AI verrà aggiunto dopo aver verificato che caricamento e anteprime funzionino sul tuo iPad.</div>
+</section>
+<section class="panel">
+  <h2>2. Persona da proteggere</h2>
+  <p>Puoi scegliere qui una o più foto di riferimento. In questa versione restano solo nella sessione della pagina: il confronto automatico non è ancora attivo.</p>
+  <label class="filebtn" for="refFiles">＋ Aggiungi foto di riferimento</label>
+  <input id="refFiles" type="file" accept="image/*" multiple>
+  <div id="refs" class="grid"><div class="empty">Nessuna foto di riferimento aggiunta.</div></div>
+  <p class="small">Suggerimento: scegli immagini nitide, con il volto ben visibile e, se utili, altri scatti che mostrino gli elementi distintivi.</p>
+</section>
+<section class="panel wide">
+  <h2>3. Rivedi i contenuti</h2>
+  <p>Assegna una categoria a ogni elemento. Nessun file originale viene eliminato da questa pagina.</p>
+  <div class="actions">
+    <button id="filterAll" class="primary">Tutti</button><button id="filterKeep">Da conservare</button><button id="filterRemove">Da scartare</button><button id="filterCheck">Da verificare</button>
+  </div>
+  <div id="mediaGrid" class="grid"><div class="empty">Prima aggiungi alcune foto o video.</div></div>
+  <div class="actions">
+    <button id="reviewBtn" class="primary">Riepiloga gli scarti</button>
+    <button id="exportBtn">Esporta elenco CSV</button>
+  </div>
+  <div id="summary" aria-live="polite"></div>
+</section>
+<section class="panel wide">
+  <h2>Privacy e limiti di questa prova</h2>
+  <p>I file scelti vengono letti dalla pagina nel browser. Questa versione non li invia a un server, non li salva in un archivio e non cancella gli originali. Se chiudi o ricarichi la pagina, la selezione viene persa.</p>
+  <p class="small">La pagina di hosting può comunque registrare dati tecnici di visita, come l'indirizzo IP. I modelli AI, quando verranno aggiunti, potranno essere scaricati da internet; l'obiettivo sarà eseguire l'analisi dei tuoi contenuti localmente, senza caricarli su servizi esterni.</p>
+</section>
+</main>
+<footer>Smart Media Selector · prototipo locale · non eliminare gli originali durante i test.</footer>
+<script>
+const input=document.getElementById('mediaFiles'), refInput=document.getElementById('refFiles');
+const grid=document.getElementById('mediaGrid'), refs=document.getElementById('refs'), count=document.getElementById('count'), summary=document.getElementById('summary');
+let files=[], refFiles=[], filter='all';
+const labels={keep:'Da conservare',remove:'Da scartare',check:'Da verificare'};
+const tagClass={keep:'keep',remove:'remove',check:'check'};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addFiles(list){for(const f of list){if(!f.type.startsWith('image/')&&!f.type.startsWith('video/'))continue;files.push({file:f,url:URL.createObjectURL(f),status:'check'});}render();}
+function render(){
+ count.textContent=`${files.length} file selezionat${files.length===1?'o':'i'}`;
+ const visible=files.map((x,i)=>({...x,i})).filter(x=>filter==='all'||x.status===filter);
+ grid.innerHTML=visible.length?'':`<div class="empty">${files.length?'Nessun elemento in questa categoria.':'Prima aggiungi alcune foto o video.'}</div>`;
+ for(const x of visible){
+   const f=x.file, video=f.type.startsWith('video/');
+   const card=document.createElement('article');card.className='item';
+   const prev=document.createElement('div');prev.className='preview';
+   if(video){const v=document.createElement('video');v.src=x.url;v.muted=true;v.playsInline=true;v.preload='metadata';prev.appendChild(v);}
+   else{const im=document.createElement('img');im.src=x.url;im.alt='Anteprima';im.loading='lazy';prev.appendChild(im);}
+   const meta=document.createElement('div');meta.className='meta';
+   meta.innerHTML=`<div class="filename" title="${esc(f.name)}">${esc(f.name)}</div><span class="tag ${tagClass[x.status]}">${labels[x.status]}</span><select aria-label="Categoria per ${esc(f.name)}"><option value="keep">Da conservare</option><option value="remove">Da scartare</option><option value="check">Da verificare</option></select>`;
+   const sel=meta.querySelector('select');sel.value=x.status;sel.addEventListener('change',()=>{files[x.i].status=sel.value;summary.innerHTML='';render();});
+   card.append(prev,meta);grid.appendChild(card);
+ }
+}
+function renderRefs(){
+ refs.innerHTML=refFiles.length?'':'<div class="empty">Nessuna foto di riferimento aggiunta.</div>';
+ refFiles.forEach(x=>{const card=document.createElement('div');card.className='item';const im=document.createElement('img');im.src=x.url;im.alt='Foto di riferimento';im.style.cssText='width:100%;height:150px;object-fit:contain;background:#080c14';const m=document.createElement('div');m.className='meta';m.innerHTML=`<div class="filename">${esc(x.file.name)}</div>`;card.append(im,m);refs.appendChild(card);});
+}
+input.addEventListener('change',e=>{addFiles(e.target.files);input.value='';});
+refInput.addEventListener('change',e=>{for(const f of e.target.files){if(f.type.startsWith('image/'))refFiles.push({file:f,url:URL.createObjectURL(f)});}renderRefs();refInput.value='';});
+document.getElementById('clearBtn').addEventListener('click',()=>{if(!confirm('Svuotare la selezione di questa pagina? Gli originali non verranno eliminati.'))return;files.forEach(x=>URL.revokeObjectURL(x.url));refFiles.forEach(x=>URL.revokeObjectURL(x.url));files=[];refFiles=[];render();renderRefs();summary.innerHTML='';});
+for(const [id,value] of [['filterAll','all'],['filterKeep','keep'],['filterRemove','remove'],['filterCheck','check']])document.getElementById(id).addEventListener('click',()=>{filter=value;document.querySelectorAll('#reviewBtn').forEach(()=>{});render();});
+document.getElementById('reviewBtn').addEventListener('click',()=>{
+ const bad=files.filter(x=>x.status==='remove'), keep=files.filter(x=>x.status==='keep'), check=files.filter(x=>x.status==='check');
+ if(!bad.length){summary.innerHTML='<p>Nessun contenuto è stato contrassegnato per lo scarto.</p>';return;}
+ const names=bad.map(x=>`<li>${esc(x.file.name)} (${(x.file.size/1048576).toFixed(1)} MB)</li>`).join('');
+ summary.innerHTML=`<div class="notice"><strong>Conferma di revisione (nessuna cancellazione eseguita)</strong><p>Da scartare: ${bad.length} · Da conservare: ${keep.length} · Da verificare: ${check.length}</p><ul>${names}</ul><p>Controlla l'elenco prima di procedere. Questo prototipo non può eliminare direttamente gli originali dalla libreria Foto.</p></div>`;
+});
+document.getElementById('exportBtn').addEventListener('click',()=>{
+ const rows=[['nome','tipo','categoria','dimensione_MB'],...files.map(x=>[x.file.name,x.file.type,x.status,(x.file.size/1048576).toFixed(2)])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}), url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download='smart-media-selector-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+render();renderRefs();
+</script>
+</body>
+</html>
